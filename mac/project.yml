@@ -1,0 +1,67 @@
+# The native macOS app: a SwiftUI shell around the Polyfork pages (WKWebView).
+# Generate the Xcode project with `xcodegen generate` in this folder.
+name: PolyforkMac
+options:
+  bundleIdPrefix: com.polyfork
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+  developmentLanguage: zh-Hans
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  Polyfork:
+    type: application
+    platform: macOS
+    sources:
+      # Polyfork/Shared also builds into other clients of the server: the API
+      # client and models, remote images, banners, platform sizes and the
+      # platform cover preview. Keep it free of macOS-only code.
+      - Polyfork
+    info:
+      path: Polyfork/Info.plist
+      properties:
+        CFBundleName: Polyfork
+        CFBundleDisplayName: Polyfork
+        CFBundleDevelopmentRegion: zh-Hans
+        CFBundleLocalizations: [zh-Hans]
+        LSApplicationCategoryType: public.app-category.graphics-design
+        LSMinimumSystemVersion: "15.0"
+        NSHumanReadableCopyright: ""
+        # polyfork://editor/<id> opens a work.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.polyfork.mac
+            CFBundleURLSchemes: [polyfork]
+        # The pages come from the local server over plain HTTP on 127.0.0.1.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_NAME: Polyfork
+        PRODUCT_BUNDLE_IDENTIFIER: com.polyfork.mac
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+        # Distributed directly, not through the Mac App Store: no sandbox, since the
+        # server runs the user's AI command-line tools and the app installs the
+        # polyfork command and the Agent skill.
+        ENABLE_APP_SANDBOX: NO
+        ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    postBuildScripts:
+      - name: Copy the server, its helpers and the skill
+        basedOnDependencyAnalysis: false
+        script: |
+          set -e
+          ROOT="$SRCROOT/.."
+          R="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+          [ -x "$ROOT/bin/polyfork" ] || { echo "error: run ./start.sh build first (bin/polyfork is missing)"; exit 1; }
+          mkdir -p "$R/bin" "$R/skills"
+          cp -f "$ROOT/bin/polyfork" "$R/bin/polyfork"
+          if [ -x "$ROOT/bin/polyfork-cutout" ]; then cp -f "$ROOT/bin/polyfork-cutout" "$R/bin/polyfork-cutout"; fi
+          rsync -a --delete "$ROOT/skills/polyfork/" "$R/skills/polyfork/"

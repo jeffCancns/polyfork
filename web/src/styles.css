@@ -1,0 +1,666 @@
+@import 'tailwindcss';
+
+/*
+ * The same design language as the iPhone app: iOS system colours (grouped
+ * background, grouped cells, separators, labels), SF/PingFang for the
+ * interface, Liquid Glass for what floats, and Polyfork's vermilion as the tint.
+ * Every colour the UI uses is one of these tokens, so `bg-paper`, `text-ink`,
+ * `border-line`… are the whole palette, and the dark appearance below swaps
+ * them all at once. Text tokens hold 4.5:1 or better on card, paper and
+ * paper-deep in both appearances.
+ *   paper       systemGroupedBackground       card        secondarySystemGroupedBackground
+ *   paper-deep  tertiarySystemFill (opaque)   line(s)     separator
+ *   ink…faint   label → tertiaryLabel (opaque) accent      the app's tint
+ */
+@theme {
+  --color-paper: #f2f2f7;
+  --color-paper-deep: #e9e9ee;
+  --color-card: #ffffff;
+  --color-line: #e5e5ea;
+  --color-line-strong: #d1d1d6;
+  --color-ink: #1c1c1e;
+  --color-ink-2: #3a3a3c;
+  --color-muted: #5b5b60;
+  --color-faint: #66666b;
+  --color-ghost: #aeaeb2;
+  --color-accent: #c23a22;
+  --color-accent-dark: #a02f1b;
+  --color-accent-soft: #fae8e4;
+  --color-ok: #1f7a35;
+
+  /* System faces only: a web font for Chinese is megabytes of slices, and
+     fetching them stalled the whole page (uploads included) for seconds. */
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
+  /* Brand and content only (wordmark, palette samples); never interface text. */
+  --font-serif: 'Songti SC', 'STSong', 'Noto Serif CJK SC', 'Source Han Serif SC', 'SimSun', serif;
+
+  --shadow-card: 0 0 0 0.5px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.04);
+  --shadow-float: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 8px 24px rgba(0, 0, 0, 0.1);
+  --shadow-pop: 0 0 0 0.5px rgba(0, 0, 0, 0.08), 0 16px 40px rgba(0, 0, 0, 0.18);
+}
+
+/* Liquid Glass, in both appearances: the tint over the blur, the specular rim,
+   and the pointer highlight. */
+:root {
+  color-scheme: light;
+  --glass-tint: rgba(255, 255, 255, 0.72);
+  --glass-tint-strong: rgba(255, 255, 255, 0.84);
+  --glass-rim: linear-gradient(160deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.2) 32%, rgba(255, 255, 255, 0) 55%, rgba(255, 255, 255, 0.55));
+  --glass-glow: rgba(255, 255, 255, 0.3);
+}
+
+/* The dark appearance: iOS's dark system colours. */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --color-paper: #000000;
+    --color-paper-deep: #2c2c2e;
+    --color-card: #1c1c1e;
+    --color-line: #38383a;
+    --color-line-strong: #48484a;
+    --color-ink: #f5f5f7;
+    --color-ink-2: #d1d1d6;
+    --color-muted: #a1a1a6;
+    --color-faint: #98989d;
+    --color-ghost: #636366;
+    --color-accent: #e5533b;
+    --color-accent-dark: #f0705a;
+    --color-accent-soft: #3a1c16;
+    --color-ok: #32d74b;
+    --shadow-card: 0 0 0 0.5px rgba(255, 255, 255, 0.06);
+    --shadow-float: 0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 8px 24px rgba(0, 0, 0, 0.5);
+    --shadow-pop: 0 0 0 0.5px rgba(255, 255, 255, 0.12), 0 16px 40px rgba(0, 0, 0, 0.6);
+    --glass-tint: rgba(40, 40, 44, 0.62);
+    --glass-tint-strong: rgba(36, 36, 40, 0.8);
+    --glass-rim: linear-gradient(160deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.06) 32%, rgba(255, 255, 255, 0) 55%, rgba(255, 255, 255, 0.16));
+    --glass-glow: rgba(255, 255, 255, 0.12);
+  }
+}
+
+/* A damped spring (ζ ≈ 0.42) sampled for CSS: the release after a press. */
+:root {
+  --spring: linear(0, 0.078, 0.268, 0.509, 0.751, 0.957, 1.108, 1.198, 1.233, 1.222, 1.183, 1.128, 1.071, 1.02, 0.982, 0.957, 0.946, 0.947, 0.955, 0.967, 0.981, 0.993, 1.003, 1.009, 1.012, 1.013, 1.011, 1.008, 1);
+}
+
+/* The editor owns its own chrome; keep the page from scrolling behind it. */
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+canvas {
+  display: block;
+}
+
+/* Keyboard focus: a ring in the accent, shown only for keyboard navigation. */
+:focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--color-accent) 45%, transparent);
+  outline-offset: 1px;
+}
+::selection {
+  background: color-mix(in srgb, var(--color-accent) 22%, transparent);
+}
+
+/* Inspection keeps values legible without editable cursors or hover actions. */
+[data-testid='properties'][data-readonly] :is(button, input, textarea, select, label) {
+  pointer-events: none;
+  cursor: default;
+}
+[data-testid='properties'][data-readonly] :is(input, textarea, select) {
+  opacity: 1;
+  -webkit-text-fill-color: var(--color-ink);
+}
+
+/*
+ * The macOS desktop app has no title bar: the page runs to the top of the
+ * window (main.tsx sets .desktop-mac). The traffic lights show on every page: in home's empty top-left corner, elsewhere centred on the header row,
+ * which leaves room for them (.mac-lights-gap). A strip across the top drags the window;
+ * anything clickable is cut out of it.
+ */
+.titlebar-drag {
+  display: none;
+}
+.desktop-mac .titlebar-drag {
+  display: block;
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 52px;
+  -webkit-app-region: drag;
+  /* Painted first, so the clickable things painted after it (a header's logo,
+     search box, buttons — not only the positioned islands) cut themselves out. */
+  z-index: -1;
+}
+/* In the native (SwiftUI) Mac app the window has its own sidebar and title bar. */
+.native-mac .sidebar {
+  display: none;
+}
+/* The sidebar's top row holds the traffic lights in the desktop app only. */
+.sidebar-lights {
+  display: none;
+}
+.desktop-mac:not(.mac-fullscreen) .sidebar-lights {
+  display: block;
+}
+/* The editor keeps its top-left clear for the traffic lights. */
+.desktop-mac:not(.mac-fullscreen) .mac-lights-gap {
+  padding-left: 88px;
+}
+.desktop-mac:not(.mac-fullscreen) .mac-lights-gap-left {
+  left: 88px;
+}
+.desktop-mac :is(button, a, input, textarea, select, label, [role='button'], [role='menu'], [role='dialog'], .island, .menu) {
+  -webkit-app-region: no-drag;
+}
+
+@layer components {
+  /* A floating island: the top bar's groups, the zoom pill, the toast. These
+     float over the canvas, so they are Liquid Glass (functional layer only;
+     panels and content stay opaque). liquidGlass.ts adds the refraction filter
+     and the pointer position; ::before is the specular rim, ::after the
+     highlight that follows the pointer. */
+  .island,
+  .menu,
+  .sidebar {
+    position: relative;
+    isolation: isolate;
+  }
+  /* The sidebar beside every page but the editor: a floating glass panel. */
+  .sidebar {
+    background: var(--glass-tint);
+    -webkit-backdrop-filter: blur(30px) saturate(1.6);
+    backdrop-filter: blur(30px) saturate(1.6);
+    border-radius: 22px;
+    box-shadow: var(--shadow-float);
+  }
+  .sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 34px;
+    padding: 0 10px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-ink);
+    transition: background-color 0.12s;
+  }
+  .sidebar-item svg {
+    color: var(--color-muted);
+  }
+  .sidebar-item:hover {
+    background: color-mix(in srgb, var(--color-ink) 5%, transparent);
+  }
+  .sidebar-item.is-current {
+    background: color-mix(in srgb, var(--color-ink) 9%, transparent);
+    font-weight: 600;
+  }
+  .sidebar-item.is-current svg {
+    color: var(--color-accent);
+  }
+
+  /* The search field: a filled capsule with a magnifier, as on iOS. */
+  .search-field {
+    height: 34px;
+    border-radius: 17px;
+    border: 0;
+    background: var(--color-paper-deep) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%238e8e93' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px center;
+    padding: 0 14px 0 34px;
+    font-size: 13px;
+    color: var(--color-ink);
+    outline: none;
+    transition: box-shadow 0.15s;
+  }
+  .search-field::placeholder {
+    color: var(--color-faint);
+  }
+  .search-field:focus {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-accent) 30%, transparent);
+  }
+  /* A filled capsule for selects and short fields beside the search. */
+  .field-capsule {
+    height: 34px;
+    border-radius: 17px;
+    background: var(--color-paper-deep);
+    padding: 0 14px;
+    font-size: 13px;
+    color: var(--color-ink);
+  }
+  .island {
+    background: var(--glass-tint);
+    -webkit-backdrop-filter: blur(20px) saturate(1.5);
+    backdrop-filter: blur(20px) saturate(1.5);
+    /* Capsules when they are one row tall, as iOS 26 toolbars are. */
+    border-radius: 26px;
+    box-shadow: var(--shadow-float);
+  }
+  .island::before,
+  .menu::before,
+  .sidebar::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    padding: 1px;
+    background: var(--glass-rim);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+  .island::after,
+  .menu::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(90px circle at var(--glass-x, 50%) var(--glass-y, 0%), var(--glass-glow), transparent 100%);
+    mix-blend-mode: plus-lighter;
+    opacity: 0;
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+  }
+  .island[data-glass-hover]::after,
+  .menu[data-glass-hover]::after {
+    opacity: 1;
+  }
+  /* Chromium (the desktop app): the rim really bends what is behind it. */
+  .glass-refract .island {
+    background: var(--glass-tint);
+    -webkit-backdrop-filter: url(#dv-refract) blur(8px) saturate(1.6);
+    backdrop-filter: url(#dv-refract) blur(8px) saturate(1.6);
+  }
+  .glass-refract .menu {
+    -webkit-backdrop-filter: url(#dv-refract-strong) blur(14px) saturate(1.6);
+    backdrop-filter: url(#dv-refract-strong) blur(14px) saturate(1.6);
+  }
+
+  /* A side panel. */
+  .card {
+    background: var(--color-card);
+    border-radius: 22px;
+    box-shadow: var(--shadow-card);
+  }
+
+  /* Section titles inside panels. */
+  .section-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+
+  /* A small secondary button. */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 30px;
+    padding: 0 13px;
+    border-radius: 999px;
+    background: var(--color-paper-deep);
+    font-size: 12px;
+    color: var(--color-ink);
+    white-space: nowrap;
+    transition: background-color 0.12s, scale 0.6s var(--spring);
+  }
+  .chip:active:not(:disabled) {
+    scale: 0.96;
+    transition: scale 0.1s ease-out, background-color 0.12s;
+  }
+  .chip:hover:not(:disabled) {
+    background: var(--color-line);
+  }
+  .chip:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  /* A round icon button on a card or island. */
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    color: var(--color-ink);
+    transition: background-color 0.12s, scale 0.6s var(--spring);
+  }
+  .icon-btn:hover:not(:disabled) {
+    background: var(--color-paper);
+  }
+  .island .icon-btn:hover:not(:disabled) {
+    scale: 1.04;
+  }
+  .icon-btn:active:not(:disabled),
+  .island .icon-btn:active:not(:disabled) {
+    scale: 0.9;
+    transition: scale 0.1s ease-out, background-color 0.12s;
+  }
+  .icon-btn:disabled {
+    color: var(--color-ghost);
+    cursor: default;
+  }
+
+  /* The accent call-to-action. */
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 36px;
+    padding: 0 18px;
+    border-radius: 18px;
+    background: var(--color-accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    transition: background-color 0.12s, scale 0.6s var(--spring);
+  }
+  .btn-primary:active:not(:disabled) {
+    scale: 0.96;
+    transition: scale 0.1s ease-out, background-color 0.12s;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-accent-dark);
+  }
+  .btn-primary:disabled {
+    opacity: 0.5;
+  }
+
+  /* The secondary button: a grey-filled capsule (iOS's bordered style). */
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    padding: 0 16px;
+    border-radius: 999px;
+    background: var(--color-paper-deep);
+    color: var(--color-ink);
+    font-size: 13px;
+    font-weight: 500;
+    transition: background-color 0.12s, scale 0.6s var(--spring);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    background: var(--color-line);
+  }
+  .btn-ghost:active:not(:disabled) {
+    scale: 0.96;
+    transition: scale 0.1s ease-out, background-color 0.12s;
+  }
+  .btn-ghost:disabled {
+    opacity: 0.5;
+  }
+
+  /* iOS's segmented control: a grey track, the chosen segment a raised white pill. */
+  .segmented {
+    display: flex;
+    padding: 2px;
+    border-radius: 999px;
+    background: var(--color-paper-deep);
+  }
+  .segmented > button {
+    flex: 1;
+    height: 28px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--color-ink-2);
+    transition: background-color 0.2s, box-shadow 0.2s;
+  }
+  .segmented > button[aria-pressed='true'] {
+    background: var(--color-card);
+    color: var(--color-ink);
+    font-weight: 600;
+    box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.04), 0 2px 6px rgba(0, 0, 0, 0.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    .segmented > button[aria-pressed='true'] {
+      background: #636366;
+    }
+  }
+
+  /* A size to start a new work from (home). */
+  .size-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 128px;
+    height: 118px;
+    padding: 0 8px;
+    border-radius: 18px;
+    background: var(--color-card);
+    box-shadow: var(--shadow-card);
+    transition: box-shadow 0.2s, scale 0.6s var(--spring);
+  }
+  .size-tile:hover:not(:disabled),
+  .group\/tile:hover .size-tile:not(:disabled) {
+    box-shadow: var(--shadow-float);
+    scale: 1.03;
+  }
+  .size-tile:active:not(:disabled) {
+    scale: 0.97;
+    transition: scale 0.1s ease-out;
+  }
+  .size-tile:disabled {
+    opacity: 0.5;
+  }
+  /* The small phone button in a size tile's corner: preview the size on the platforms. */
+  .size-tile-preview {
+    position: absolute;
+    top: 7px;
+    right: 7px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    color: var(--color-ghost);
+    transition: color 0.15s, background-color 0.15s, scale 0.5s var(--spring);
+  }
+  .group\/tile:hover .size-tile-preview,
+  .size-tile-preview:focus-visible {
+    color: var(--color-muted);
+    background: var(--color-paper-deep);
+  }
+  .size-tile-preview:hover {
+    color: var(--color-accent) !important;
+    scale: 1.1;
+  }
+
+  /* A menu (export, zoom, context menu). */
+  .menu {
+    background: var(--glass-tint-strong);
+    -webkit-backdrop-filter: blur(24px) saturate(1.4);
+    backdrop-filter: blur(24px) saturate(1.4);
+    border-radius: 18px;
+    box-shadow: var(--shadow-pop);
+    padding: 6px;
+  }
+  .menu-item {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 12px;
+    font-size: 13px;
+    color: var(--color-ink);
+    text-align: left;
+  }
+  .menu-item:hover:not(:disabled) {
+    background: var(--color-paper);
+  }
+  .menu-item:disabled {
+    opacity: 0.4;
+  }
+}
+
+/* Reduce Transparency / Increase Contrast: the glass becomes an opaque surface. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .island,
+  .menu,
+  .sidebar,
+  .glass-refract .island,
+  .glass-refract .menu {
+    background: var(--color-card);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .island::before,
+  .menu::before,
+  .sidebar::before,
+  .island::after,
+  .menu::after {
+    display: none;
+  }
+}
+/* Reduce Motion: no swell, no spring, no moving highlight. */
+@media (prefers-reduced-motion: reduce) {
+  .icon-btn,
+  .chip,
+  .btn-primary,
+  .btn-ghost,
+  .size-tile {
+    transition: background-color 0.12s !important;
+    scale: none !important;
+  }
+  .island::after,
+  .menu::after {
+    display: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .island,
+  .menu,
+  .card {
+    box-shadow: 0 0 0 1px var(--color-line-strong);
+  }
+}
+
+/* Checkerboard for transparent previews (layer thumbnails, crop). */
+.dv-checker {
+  background-color: #fff;
+  background-image:
+    linear-gradient(45deg, #e5e5ea 25%, transparent 25%, transparent 75%, #e5e5ea 75%),
+    linear-gradient(45deg, #e5e5ea 25%, transparent 25%, transparent 75%, #e5e5ea 75%);
+  background-size: 12px 12px;
+  background-position:
+    0 0,
+    6px 6px;
+}
+
+/* "No colour": a white swatch struck through in red. */
+.dv-none {
+  background: linear-gradient(to top right, #fff calc(50% - 1px), #c23a22 calc(50% - 1px), #c23a22 calc(50% + 1px), #fff calc(50% + 1px));
+}
+
+/* Quiet scrollbars that sit on paper. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-line-strong) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--color-line-strong);
+  border-radius: 4px;
+}
+
+/* Number inputs: no spinners; the value is typed or nudged with arrow keys. */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+}
+
+.palette-preview { container-type: inline-size; }
+.palette-tile-visual { aspect-ratio: 4 / 3; width: 100%; background: var(--color-paper-deep); }
+.palette-tile-image { display: block; width: 100%; height: 100%; object-fit: contain; }
+
+/* Palette detail: full originals, restrained controls, proportional Chinese typesetting. */
+.palette-detail-full { padding: 0; overflow: visible; min-width: 0; }
+.palette-detail-title { margin: 0; font-size: clamp(20px, 2.2vw, 28px); font-weight: 700; line-height: 1.4; overflow-wrap: anywhere; }
+.palette-detail-top { display: grid; grid-template-columns: minmax(0, min(calc(100% - 324px), var(--palette-image-width, 720px))) minmax(300px, 1fr); gap: 24px; align-items: start; }
+.palette-original { display: flex; min-width: 0; width: 100%; align-items: center; justify-content: center; border-radius: 18px; overflow: hidden; }
+.palette-original-empty { min-height: 320px; background: var(--color-paper-deep); padding: 20px; }
+.palette-original img { display: block; width: 100%; height: auto; max-height: 520px; object-fit: contain; }
+.palette-controls { display: flex; min-width: 0; flex-direction: column; gap: 8px; }
+.palette-controls .palette-role-fields { gap: 8px; }
+.palette-examples { display: grid; gap: 18px; width: 100%; margin: 8px 0 0; }
+.palette-example-row { display: grid; gap: 24px; align-items: start; }
+/* Column weights follow the artwork ratios: 16/9 : 1 and 3/4 : 16/9. */
+.palette-example-row-first { grid-template-columns: minmax(0, 16fr) minmax(0, 9fr); }
+.palette-example-row-second { grid-template-columns: minmax(0, 27fr) minmax(0, 64fr); }
+.palette-slide .palette-art, .palette-data .palette-art { aspect-ratio: 16 / 9; }
+.palette-social .palette-art { aspect-ratio: 1; }
+.palette-poster .palette-art { aspect-ratio: 3 / 4; }
+.palette-art > div { height: 100%; }
+.palette-example { margin: 0; min-width: 0; }
+.palette-art { container-type: inline-size; border: 1px solid rgba(0, 0, 0, .12); border-radius: 10px; box-shadow: 0 2px 4px rgba(0, 0, 0, .03), 0 8px 20px rgba(0, 0, 0, .07); }
+.palette-art h3, .palette-art p { margin: 0; }
+.palette-art h3 { font-family: var(--font-serif); font-weight: 900; line-height: 1.5; }
+.palette-art mark { padding: 0 .07em; border-radius: .06em; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.palette-art p { line-height: 1.8; }
+.palette-example figcaption { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; color: var(--color-muted); }
+.slide-content { display: flex; flex-direction: column; justify-content: center; padding: 8%; position: relative; }
+.slide-content h3 { font-size: 7cqw; white-space: nowrap; }
+.slide-content p { font-size: max(12px, 2.5cqw); margin-top: 2cqw; }
+.sample-dot { width: 1.2cqw; height: 1.2cqw; border-radius: 50%; margin-bottom: 4cqw; }
+.sample-page { position: absolute; right: 8%; bottom: 9%; font-size: max(12px, 1.8cqw); }
+.poster-content { padding: 9%; position: relative; display: flex; flex-direction: column; }
+.poster-kicker { font-size: max(12px, 2.8cqw); letter-spacing: .12em; }
+.poster-content h3 { font-size: 9cqw; margin-top: 6cqw; }
+.poster-shape { height: 35cqw; width: 60cqw; border-radius: 50% 50% 3% 3%; margin: 7cqw auto; display: flex; align-items: end; justify-content: center; }
+.poster-shape i { width: 22cqw; height: 27cqw; border-radius: 50% 50% 0 0; }
+.poster-content p { font-size: max(12px, 3cqw); }
+.poster-foot { margin-top: auto; display: flex; align-items: center; gap: 2cqw; font-size: max(12px, 2.5cqw); }
+.poster-foot i { width: 5cqw; height: .7cqw; }
+.social-content { padding: 9%; display: flex; flex-direction: column; }
+.social-content > span:first-child { font-size: max(12px, 3cqw); }
+.social-quote { font-family: var(--font-serif); font-size: 17cqw; line-height: 1; height: 17cqw; margin-top: 4cqw; }
+.social-content h3 { font-size: 7.5cqw; }
+.social-content p { font-size: max(12px, 2.8cqw); margin-top: 4cqw; }
+.social-foot { display: flex; align-items: center; gap: 2cqw; font-size: max(12px, 2.5cqw); margin-top: auto; }
+.social-foot i { width: 1.4cqw; height: 1.4cqw; border-radius: 50%; }
+.data-content { padding: 6%; display: flex; flex-direction: column; }
+.data-kicker { font-size: max(12px, 2.5cqw); }
+.data-content h3 { font-size: 5cqw; margin-top: 3cqw; }
+.data-metrics { display: flex; align-items: end; gap: 10cqw; margin: 2cqw 0; }
+.data-metrics > div:first-child { display: flex; flex-direction: column; }
+.data-metrics strong { font-size: 14cqw; font-weight: 600; line-height: 1; }
+.data-metrics span { font-size: max(12px, 2.5cqw); margin-top: 1cqw; }
+.data-chart { display: flex; align-items: end; gap: 2cqw; height: 18cqw; flex: 1; }
+.data-chart i { flex: 1; border-radius: 1cqw 1cqw 0 0; }
+.data-content p { display: flex; align-items: center; gap: 2cqw; margin-top: auto; font-size: max(12px, 2.4cqw); }
+.data-content p i { width: 1cqw; height: 1cqw; border-radius: 50%; }
+@media (max-width: 850px) {
+  .palette-detail-top { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .palette-original { max-width: var(--palette-image-width, 100%); }
+  .palette-original-empty { min-height: 220px; padding: 12px; }
+}
+@media (max-width: 767px) {
+  .palette-examples, .palette-example-row { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}

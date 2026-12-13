@@ -1,0 +1,9 @@
+Polyfork
+Copyright 2026 The Polyfork authors
+
+This product is a modified version of davinci
+(https://github.com/ChrisZou/davinci), licensed under the Apache License,
+Version 2.0. Changes include renaming the project to Polyfork, a native macOS
+client, a new name and icon, and further features and fixes.
+
+The original copyright notices of davinci remain with their authors.
