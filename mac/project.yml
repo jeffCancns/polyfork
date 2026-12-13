@@ -10,7 +10,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.1.0"
+    MARKETING_VERSION: "1.0.1"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   Polyfork:
@@ -24,6 +24,9 @@ targets:
     info:
       path: Polyfork/Info.plist
       properties:
+        # 版本号只在上面的 MARKETING_VERSION / CURRENT_PROJECT_VERSION 里改
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleName: Polyfork
         CFBundleDisplayName: Polyfork
         CFBundleDevelopmentRegion: zh-Hans
