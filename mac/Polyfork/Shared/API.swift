@@ -106,6 +106,8 @@ private struct ServerFailure: Decodable { let error: String? }
 
 struct APIError: LocalizedError {
     let message: String
+    /// The HTTP status, when the server answered with an error.
+    var status: Int?
     var errorDescription: String? { message }
 }
 
@@ -113,9 +115,10 @@ struct API {
     let base: URL
 
     /// Accepts what people type: a bare MagicDNS name gets http://, a trailing slash is dropped.
+    /// Only the first word counts, so a pasted line such as `tailscale serve status`
+    /// output ("http://mac.tail1234.ts.net/ |-- proxy …") still works.
     static func normalize(_ text: String) -> URL? {
-        var s = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !s.isEmpty else { return nil }
+        guard var s = text.split(whereSeparator: \.isWhitespace).first.map(String.init) else { return nil }
         if !s.contains("://") { s = "http://" + s }
         while s.hasSuffix("/") { s.removeLast() }
         guard let url = URL(string: s), let scheme = url.scheme, ["http", "https"].contains(scheme), url.host != nil else { return nil }
@@ -158,7 +161,7 @@ struct API {
         guard (200..<300).contains(status) else {
             let message = (try? Self.decoder.decode(ServerFailure.self, from: data))?.error
             if status == 403, message == nil { throw APIError(message: String(localized: "Mac 拒绝了这台设备，请确认 iPhone 和 Mac 登录的是同一个 Tailscale 账号")) }
-            throw APIError(message: message ?? String(localized: "Mac 返回了错误（\(status)）"))
+            throw APIError(message: message ?? String(localized: "Mac 返回了错误（\(status)）"), status: status)
         }
         do {
             return try Self.decoder.decode(T.self, from: data)
