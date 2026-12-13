@@ -1,4 +1,8 @@
 <p align="center">
+  <a href="README.en.md">English</a> · <b>简体中文</b>
+</p>
+
+<p align="center">
   <a href="../../releases/latest">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/images/hero-dark.png">
@@ -36,7 +40,7 @@
 
 ## 下载安装
 
-1. 到 [Releases](../../releases/latest) 下载 `Polyfork.dmg`（需要 macOS 15 或更新版本）。
+1. 到 [Releases](../../releases/latest) 下载 `.dmg` 安装包（需要 macOS 15 或更新版本、Apple 芯片的 Mac）。
 2. 打开 dmg，把 **Polyfork** 拖进「应用程序」。
 3. 目前的安装包还没有经过苹果公证，第一次打开会提示「无法验证开发者」。点「完成」，然后到
    **系统设置 › 隐私与安全性**，在页面下方找到 Polyfork，点 **仍要打开** 并输入密码确认。以后正常打开即可。
