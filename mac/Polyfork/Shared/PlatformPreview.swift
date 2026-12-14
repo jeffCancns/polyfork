@@ -176,6 +176,9 @@ struct PhoneScreen<Content: View>: View {
             .frame(width: size.width, height: size.height)
             .background(dark ? Color.black : Color(.systemBackground))
             .clipShape(RoundedRectangle(cornerRadius: 54, style: .continuous))
+            // Clipping hides what spills out but leaves it tappable: a cover filled
+            // into a short slot reached up over the platform buttons.
+            .contentShape(RoundedRectangle(cornerRadius: 54, style: .continuous))
             .overlay(RoundedRectangle(cornerRadius: 54, style: .continuous).strokeBorder(Color.separatorLine, lineWidth: 2))
             .scaleEffect(scale)
             .frame(width: geo.size.width, height: geo.size.height)
@@ -216,6 +219,7 @@ private struct Cover: View {
             .aspectRatio(aspect, contentMode: .fit)
             .overlay { CoverImage(url: url) }
             .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
             .accessibilityLabel(String(localized: "你的封面"))
     }
 }
