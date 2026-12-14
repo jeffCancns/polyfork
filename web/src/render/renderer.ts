@@ -1,7 +1,7 @@
 import type { Canvas, CanvasKit, Image, ImageFilter, Paint } from 'canvaskit-wasm'
 import type { Board, Layer } from '../types'
 import { canvasBackgroundVisible } from '../types'
-import { contentMatrix, frameOf, membersBox, type Frame, type Mat } from './geometry'
+import { apply, contentMatrix, frameOf, membersBox, type Frame, type Mat } from './geometry'
 import { FONT_SIZE_MULT, FontCache, layoutText, letterSpacingPx, numericWeight, textBackgroundPadding, textFaces, type Face, type FaceLookup, type TextLayout } from './text'
 import { gradientLine, readGradient } from './gradient'
 import { defaultWarpBias } from '../editor/warp'
@@ -244,10 +244,16 @@ export class Renderer implements FaceLookup {
     const opacity = Math.max(0, Math.min(1, l.opacity ?? 1))
     if (opacity <= 0) return
     const depth = canvas.save()
-    if (opacity < 1) {
+    // A shape painted once (a fill, no stroke over it) takes its opacity in the
+    // paint. Anything else is drawn into a layer and faded as a whole; the layer
+    // is only as big as the layer can reach, as an unbounded one is the size of
+    // the whole surface, and a board with a dozen faded shapes dragged on a
+    // phone spent most of each frame filling and blending those.
+    const inPaint = opacity < 1 && this.paintsOnce(l)
+    if (opacity < 1 && !inPaint) {
       const p = new ck.Paint()
       p.setAlphaf(opacity)
-      canvas.saveLayer(p)
+      canvas.saveLayer(p, this.reach(l, f))
       p.delete()
     }
     // A picture's shadow follows whatever it draws (a cut-out casts its own
@@ -281,8 +287,40 @@ export class Renderer implements FaceLookup {
     if (l.type === 'text') this.drawText(canvas, l, f)
     else if (l.type === 'image') this.drawImage(canvas, l, f)
     else if (l.type === 'group') this.drawGroup(canvas, l, f)
-    else this.drawShape(canvas, l, f)
+    else this.drawShape(canvas, l, f, inPaint ? opacity : 1)
     canvas.restoreToCount(depth)
+  }
+
+  /** A shape whose pixels are each painted once, so its opacity can go in the paint. */
+  private paintsOnce(l: Layer): boolean {
+    if (l.type !== 'shape' || (l.shape?.kind ?? 'rect') === 'line') return false
+    const st = (l.style ?? {}) as Record<string, unknown>
+    return !(parseColour(this.ck, st.stroke) && (Number(st.strokeWidth) || 0) > 0)
+  }
+
+  /**
+   * Where the layer can draw, in its parent's coordinates: its box, grown for
+   * what may reach past it (a stroke, a shadow, an outline; glyphs and a
+   * group's members get half the box again).
+   */
+  private reach(l: Layer, f: Frame): Float32Array {
+    const st = (l.style ?? {}) as Record<string, unknown>
+    const sh = parseShadow(this.ck, st.shadow)
+    const shadow = sh ? Math.abs(sh.dx) + Math.abs(sh.dy) + sh.sigma * 3 : 0
+    const stroke = Math.max(0, Number(st.strokeWidth) || 0) * 2
+    const inside = l.type === 'shape' ? stroke : Math.max(f.cw, f.ch) / 2 + stroke
+    const m = contentMatrix(l, f)
+    const pts = [
+      apply(m, -f.cw / 2 - inside, -f.ch / 2 - inside),
+      apply(m, f.cw / 2 + inside, -f.ch / 2 - inside),
+      apply(m, f.cw / 2 + inside, f.ch / 2 + inside),
+      apply(m, -f.cw / 2 - inside, f.ch / 2 + inside),
+    ]
+    // Shadows and outlines are laid on in board pixels, around the transform.
+    const out = shadow + (l.type === 'image' ? stroke : 0) + 2
+    const xs = pts.map((q) => q.x)
+    const ys = pts.map((q) => q.y)
+    return this.ck.LTRBRect(Math.min(...xs) - out, Math.min(...ys) - out, Math.max(...xs) + out, Math.max(...ys) + out)
   }
 
   private drawGroup(canvas: Canvas, l: Layer, f: Frame) {
@@ -336,7 +374,7 @@ export class Renderer implements FaceLookup {
     canvas.restore()
   }
 
-  private drawShape(canvas: Canvas, l: Layer, f: Frame) {
+  private drawShape(canvas: Canvas, l: Layer, f: Frame, opacity = 1) {
     const ck = this.ck
     const st = (l.style ?? {}) as Record<string, any>
     const kind = l.shape?.kind ?? 'rect'
@@ -360,6 +398,8 @@ export class Renderer implements FaceLookup {
     const fill = parseColour(ck, st.fill)
     const p = new ck.Paint()
     p.setAntiAlias(true)
+    if (fill) fill[3] *= opacity
+    p.setAlphaf(opacity)
     const gradient = readGradient(st.fillGradient)
     if (gradient) {
       const [start, end] = gradientLine(w, h, gradient.angle)
