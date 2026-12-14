@@ -664,3 +664,18 @@ input[type='number'] {
 @media (max-width: 767px) {
   .palette-examples, .palette-example-row { grid-template-columns: minmax(0, 1fr); gap: 20px; }
 }
+
+/* A long press on the canvas is a gesture (the layer menu), not a text
+   selection: no selection or link callout on iPhone. Text being edited on the
+   canvas stays selectable. */
+[data-testid='stage'] {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+[data-testid='stage'] textarea,
+[data-testid='stage'] input,
+[data-testid='stage'] [contenteditable] {
+  -webkit-user-select: text;
+  user-select: text;
+}

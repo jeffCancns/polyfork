@@ -333,17 +333,6 @@ final class EditorModel {
     /// Each board's picture (200 px wide), by board id, as the page draws them.
     private(set) var thumbs: [String: EditorImage] = [:]
     @ObservationIgnored private var thumbSources: [String: String] = [:]
-    /// iOS: a long press on the canvas asks for this menu; the view shows it
-    /// (the Mac pops it up itself). Cleared by whoever shows it.
-    var canvasMenu: CanvasMenu?
-    struct CanvasMenu: Identifiable {
-        let id = UUID()
-        let target: String?
-        let items: [EditorMenuItem]
-        /// Where it was asked for, in page (CSS) pixels.
-        let x: Double
-        let y: Double
-    }
     /// The last failed call, for a banner. Cleared by whoever shows it.
     var error: String?
     /// A notice the page raised (copied, saved, a failure), for the window's banner.
@@ -394,8 +383,10 @@ final class EditorModel {
         Task { @MainActor in
             let items = await menuItems(for: m.target)
             #if os(iOS)
-            _ = web
-            canvasMenu = CanvasMenu(target: m.target, items: items, x: m.x, y: m.y)
+            // A long press: the edit menu, at the finger (page px are points here).
+            CanvasEditMenu.shared.present(items, in: web, at: CGPoint(x: m.x, y: m.y)) { [weak self] item in
+                Task { await self?.runMenuItem(item, for: m.target) }
+            }
             #else
             let z = web.pageZoom
             let y = web.isFlipped ? m.y * z : web.bounds.height - m.y * z

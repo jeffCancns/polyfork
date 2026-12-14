@@ -234,7 +234,7 @@ export const en: Record<string, string> = {
   "垂直翻转": "Flip Vertical",
   "填充": "Fill",
   "备注": "Notes",
-  "复制": "Duplicate",
+  "复制": "Copy",
   "复制 / 剪切 / 粘贴（可跨项目）": "Copy / cut / paste (works across projects)",
   "复制 {0}": "Copy {0}",
   "复制{0} {1}": "Copy {0} {1}",

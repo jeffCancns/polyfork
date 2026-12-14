@@ -653,7 +653,7 @@ function MultiSection({ selection, onRun, onRunSelect }: PanelProps) {
             </button>
           ) : (
             <button className="chip" onClick={() => onRunSelect({ type: 'batch', commands: ids.map((id) => ({ type: 'duplicateLayer', id })) })}>
-              {tr('复制')} <span className="text-faint">{keys('⌘D')}</span>
+              {tr('创建副本')} <span className="text-faint">{keys('⌘D')}</span>
             </button>
           )}
         </Grid2>
@@ -779,7 +779,7 @@ function LayerSection(props: PanelProps & { layer: Layer }) {
 
       <div className="flex gap-2 px-5 py-5">
         <button className="chip flex-1" onClick={() => props.onRunSelect({ type: 'duplicateLayer', id: layer.id })}>
-          {tr('复制')} <span className="text-faint">{keys('⌘D')}</span>
+          {tr('创建副本')} <span className="text-faint">{keys('⌘D')}</span>
         </button>
         <button className="chip flex-1 text-accent" onClick={() => onRun({ type: 'removeLayer', id: layer.id })}>
           {tr('删除')} <span className="text-accent/60">⌫</span>
