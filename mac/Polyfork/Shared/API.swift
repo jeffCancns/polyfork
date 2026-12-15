@@ -63,6 +63,19 @@ struct AIProvider: Decodable, Identifiable, Hashable {
     let id: String
     let name: String
     let available: Bool
+    /// ready, missing, signedOut, needsKey or unknown; absent from older servers.
+    var status: String?
+    /// For needsKey: the environment variable the AI's model service reads.
+    var detail: String?
+    /// What to run on the computer to install it, and to sign in.
+    var install: String?
+    var login: String?
+    var site: String?
+
+    /// The state, with older servers' answer (installed or not) filled in.
+    var state: String { status ?? (available ? "ready" : "missing") }
+    /// Worth sending a request to: ready, or the check could not tell.
+    var isReady: Bool { state == "ready" || state == "unknown" }
 }
 
 struct EditComment: Decodable, Identifiable, Hashable {
@@ -353,9 +366,10 @@ struct API {
         return r.history ?? History(canUndo: true, canRedo: false)
     }
 
-    func providers() async throws -> [AIProvider] {
+    /// `fresh` checks again now instead of answering from the last check.
+    func providers(fresh: Bool = false) async throws -> [AIProvider] {
         struct R: Decodable { let providers: [AIProvider] }
-        return try await get("api/ai/providers", as: R.self).providers
+        return try await get("api/ai/providers", fresh ? ["fresh": "1"] : [:], as: R.self).providers
     }
 
     func comments(project: String) async throws -> [EditComment] {

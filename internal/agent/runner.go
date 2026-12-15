@@ -8,7 +8,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"os"
 	"os/exec"
@@ -20,12 +19,6 @@ import (
 
 const responseSchema = `{"type":"object","properties":{"summary":{"type":"string"},"commands":{"type":"string","description":"JSON encoded array of polyfork commands; [] if unsupported or clarification needed"}},"required":["summary","commands"],"additionalProperties":false}`
 
-type Provider struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Available bool   `json:"available"`
-}
-
 type Request struct {
 	Provider, Prompt                 string
 	ProjectID, Instructions, Context string
@@ -36,15 +29,6 @@ type Request struct {
 type Response struct {
 	Summary  string `json:"summary"`
 	Commands string `json:"commands"`
-}
-
-func Providers() []Provider {
-	out := []Provider{{ID: "codex", Name: "Codex"}, {ID: "claude", Name: "Claude Code"}, {ID: "gemini", Name: "Gemini"}}
-	for i := range out {
-		_, err := executable(out[i].ID)
-		out[i].Available = err == nil
-	}
-	return out
 }
 
 // Finder-launched apps do not inherit a terminal's PATH. Check common native
@@ -76,7 +60,7 @@ func executable(provider string) (string, error) {
 			return p, nil
 		}
 	}
-	return "", fmt.Errorf("未找到 %s，请先安装并在终端登录，再刷新检测；自定义安装可设置 %s", strings.TrimSuffix(name, ".exe"), env)
+	return "", notInstalledError(provider)
 }
 
 type limitedBuffer struct {
@@ -152,10 +136,10 @@ func Run(ctx context.Context, req Request) (*Response, error) {
 		}
 		message := strings.ToLower(stdout.String() + stderr.String())
 		if loginRequired(message) {
-			return nil, fmt.Errorf("%s 尚未登录，请先在终端打开该 AI 并完成登录，再重试评论", req.Provider)
+			return nil, signedOutError(req.Provider)
 		}
 		// Do not persist CLI stderr: it can contain authentication data or full prompts.
-		return nil, fmt.Errorf("%s 执行失败（%v）。请在终端检查登录状态、模型配置及版本", req.Provider, err)
+		return nil, failedError(req.Provider)
 	}
 	var raw []byte
 	if req.Provider == "codex" {
@@ -190,7 +174,7 @@ func Run(ctx context.Context, req Request) (*Response, error) {
 			}
 		}
 		if out.Type != "result" || out.IsError || len(out.Structured) == 0 {
-			return nil, errors.New("Claude Code 没有返回有效修改结果，请检查登录状态与版本")
+			return nil, failedError("claude")
 		}
 		raw = out.Structured
 	}
@@ -238,9 +222,9 @@ func geminiResult(stdout []byte) ([]byte, error) {
 	}
 	if !found || out.Result.Status != "SUCCESS" {
 		if loginRequired(strings.ToLower(out.Result.Error)) {
-			return nil, errors.New("gemini 尚未登录，请先在终端运行 agy login 完成登录，再重试评论")
+			return nil, signedOutError("gemini")
 		}
-		return nil, errors.New("Gemini 没有返回有效修改结果，请检查 agy 登录状态与版本")
+		return nil, failedError("gemini")
 	}
 	if s := bytes.TrimSpace(out.Result.Structured); len(s) > 0 && !bytes.Equal(s, []byte("null")) {
 		return s, nil

@@ -159,6 +159,9 @@ func (s *Server) commentAccess(next echo.HandlerFunc) echo.HandlerFunc {
 func (s *Server) registerComments(api *echo.Group) {
 	g := api.Group("", s.commentAccess)
 	g.GET("/ai/providers", func(c echo.Context) error {
+		if c.QueryParam("fresh") == "1" {
+			agent.ForgetProviders()
+		}
 		return c.JSON(http.StatusOK, map[string]any{"providers": agent.Providers()})
 	})
 	g.GET("/projects/:id/comments", func(c echo.Context) error {

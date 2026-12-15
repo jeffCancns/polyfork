@@ -203,18 +203,25 @@ func (s *Sessions) Run(ctx context.Context, req Request) (*Response, error) {
 		return nil, err
 	}
 	var final string
+	var failure *codexTurnError
 	for {
 		select {
 		case event := <-events:
 			if event.TurnID != "" && event.TurnID != started.Turn.ID {
 				continue
 			}
+			if event.Method == "error" && event.Error != nil && !event.WillRetry {
+				failure = event.Error
+			}
 			if event.Method == "item/completed" && event.Item.Type == "agentMessage" {
 				final = event.Item.Text
 			}
 			if event.Method == "turn/completed" && event.Turn.ID == started.Turn.ID {
 				if event.Turn.Status != "completed" {
-					return nil, errors.New("Codex 修改未完成，请检查登录状态后重试")
+					if event.Turn.Error != nil {
+						failure = event.Turn.Error
+					}
+					return nil, codexFailure(failure)
 				}
 				for _, item := range event.Turn.Items {
 					if item.Type == "agentMessage" {
@@ -277,10 +284,14 @@ type codexEvent struct {
 	TurnID   string    `json:"turnId"`
 	Item     codexItem `json:"item"`
 	Turn     struct {
-		ID     string      `json:"id"`
-		Status string      `json:"status"`
-		Items  []codexItem `json:"items"`
+		ID     string          `json:"id"`
+		Status string          `json:"status"`
+		Items  []codexItem     `json:"items"`
+		Error  *codexTurnError `json:"error"`
 	} `json:"turn"`
+	// An "error" notification: why the turn is failing, and whether Codex retries.
+	Error     *codexTurnError `json:"error"`
+	WillRetry bool            `json:"willRetry"`
 }
 type codexProcess struct {
 	mu      sync.Mutex
@@ -423,7 +434,7 @@ func (p *codexProcess) read(out io.Reader) {
 			}
 			continue
 		}
-		if msg.Method != "item/completed" && msg.Method != "turn/completed" {
+		if msg.Method != "item/completed" && msg.Method != "turn/completed" && msg.Method != "error" {
 			continue
 		}
 		var event codexEvent

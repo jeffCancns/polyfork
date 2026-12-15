@@ -178,14 +178,14 @@ func TestRunnerCancellationAndFailure(t *testing.T) {
 	t.Run("gemini-login", func(t *testing.T) {
 		fakeAgent(t, "gemini", "gemini-login")
 		_, err := Run(context.Background(), Request{Provider: "gemini", Prompt: "test"})
-		if err == nil || !strings.Contains(err.Error(), "尚未登录") {
+		if err == nil || !strings.Contains(err.Error(), "还没登录") {
 			t.Fatalf("login error: %v", err)
 		}
 	})
 	t.Run("login", func(t *testing.T) {
 		fakeAgent(t, "claude", "login")
 		_, err := Run(context.Background(), Request{Provider: "claude", Prompt: "test"})
-		if err == nil || !strings.Contains(err.Error(), "尚未登录") {
+		if err == nil || !strings.Contains(err.Error(), "还没登录") {
 			t.Fatalf("login error: %v", err)
 		}
 	})
