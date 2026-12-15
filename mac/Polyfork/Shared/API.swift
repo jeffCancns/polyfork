@@ -72,10 +72,11 @@ struct AIProvider: Decodable, Identifiable, Hashable {
     var login: String?
     var site: String?
 
-    /// The state, with older servers' answer (installed or not) filled in.
-    var state: String { status ?? (available ? "ready" : "missing") }
+    /// The state. Older servers only say whether it is installed, which is not
+    /// the same as ready: that is "unverified".
+    var state: String { status ?? (available ? "unverified" : "missing") }
     /// Worth sending a request to: ready, or the check could not tell.
-    var isReady: Bool { state == "ready" || state == "unknown" }
+    var isReady: Bool { ["ready", "unknown", "unverified"].contains(state) }
 }
 
 struct EditComment: Decodable, Identifiable, Hashable {
