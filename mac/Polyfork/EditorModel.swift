@@ -567,6 +567,7 @@ final class EditorModel {
         guard let base else { throw URLError(.notConnectedToInternet) }
         var request = URLRequest(url: base.appendingPathComponent("api/assets"))
         request.httpMethod = "POST"
+        request.timeoutInterval = 120
         let boundary = "dv-\(UUID().uuidString)"
         request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
         var body = Data()
@@ -576,7 +577,8 @@ final class EditorModel {
         let (out, response) = try await URLSession.shared.upload(for: request, from: body)
         struct R: Decodable { struct A: Decodable { let url: String }; let asset: A?; let error: String? }
         let r = try? JSONDecoder().decode(R.self, from: out)
-        guard (response as? HTTPURLResponse)?.statusCode == 200, let url = r?.asset?.url else {
+        // The server answers 201 Created.
+        guard let status = (response as? HTTPURLResponse)?.statusCode, 200..<300 ~= status, let url = r?.asset?.url else {
             throw NSError(domain: "Polyfork", code: 1, userInfo: [NSLocalizedDescriptionKey: r?.error ?? String(localized: "上传失败")])
         }
         return url
