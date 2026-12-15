@@ -12,8 +12,8 @@ struct Platform: Identifiable, Hashable {
     let tip: String
 
     static let all: [Platform] = [
-        Platform(id: "douyin", name: String(localized: "抖音"), overseas: false, symbol: "music.note", presets: ["douyin-9-16"], scenes: [.player, .profileGrid],
-                 tip: String(localized: "主页网格只显示中间约 3:4 的部分，标题和人脸放在画面中间。")),
+        Platform(id: "douyin", name: String(localized: "抖音"), overseas: false, symbol: "music.note", presets: ["douyin-3-4"], scenes: [.profileGrid],
+                 tip: String(localized: "封面在主页按 3:4 显示，左下角会盖上播放量，别把字放在底边。")),
         Platform(id: "xhs", name: String(localized: "小红书"), overseas: false, symbol: "book.closed", presets: ["xhs-3-4", "xhs-1-1"], scenes: [.waterfall],
                  tip: String(localized: "发现页是两列小卡片，标题字要大到手机上一眼能读。")),
         Platform(id: "bili", name: String(localized: "B站"), overseas: false, symbol: "tv", presets: ["bili-16-9"], scenes: [.videoGrid],
@@ -35,12 +35,14 @@ struct Platform: Identifiable, Hashable {
     /// The platform a canvas was most likely made for, by preset size.
     static func guess(width: Double, height: Double, presets: [CanvasPreset]) -> Platform {
         let aspect = width / max(height, 1)
-        for platform in all {
-            for key in platform.presets {
-                if let p = presets.first(where: { $0.key == key }), abs(Double(p.width) / Double(p.height) - aspect) < 0.02 { return platform }
-            }
+        func match(_ fits: (CanvasPreset) -> Bool) -> Platform? {
+            all.first { platform in presets.contains { platform.presets.contains($0.key) && fits($0) } }
         }
-        return aspect >= 1.2 ? named("youtube")! : aspect <= 0.7 ? named("douyin")! : named("xhs")!
+        // The exact size first: 抖音 and 小红书 covers are both 3:4, at different sizes.
+        if let exact = match({ Double($0.width) == width && Double($0.height) == height }) { return exact }
+        if abs(aspect - 3 / 4) < 0.02 { return named("xhs")! }
+        return match { abs(Double($0.width) / Double($0.height) - aspect) < 0.02 }
+            ?? (aspect >= 1.2 ? named("youtube")! : aspect <= 0.7 ? named("channels")! : named("xhs")!)
     }
 }
 

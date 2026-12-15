@@ -147,7 +147,7 @@ private let inspectorCanvasPresets: [InspectorCanvasPreset] = [
     InspectorCanvasPreset(key: "bili-16-9", name: String(localized: "B站封面 16:9"), width: 1920, height: 1080),
     InspectorCanvasPreset(key: "wx-9-16", name: String(localized: "视频号竖屏 9:16"), width: 1080, height: 1920),
     InspectorCanvasPreset(key: "mp-900-383", name: String(localized: "公众号头图 900:383"), width: 900, height: 383),
-    InspectorCanvasPreset(key: "douyin-9-16", name: String(localized: "抖音封面 9:16"), width: 1080, height: 1920),
+    InspectorCanvasPreset(key: "douyin-3-4", name: String(localized: "抖音封面 3:4"), width: 1080, height: 1440),
     InspectorCanvasPreset(key: "yt-16-9", name: String(localized: "YouTube 缩略图 16:9"), width: 1280, height: 720),
     InspectorCanvasPreset(key: "tiktok-9-16", name: String(localized: "TikTok 封面 9:16"), width: 1080, height: 1920),
     InspectorCanvasPreset(key: "ig-reels-9-16", name: "Instagram Reels 9:16", width: 1080, height: 1920),

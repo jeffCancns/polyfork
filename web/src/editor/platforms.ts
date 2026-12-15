@@ -1,3 +1,4 @@
+import type { CanvasPreset } from '../api'
 import { presets } from './presets'
 
 import { tr } from '../i18n'
@@ -17,7 +18,7 @@ export interface Platform {
 }
 
 export const PLATFORMS: Platform[] = [
-  { id: 'douyin', name: tr('抖音'), overseas: false, presets: ['douyin-9-16'], scenes: ['player', 'profileGrid'], tip: tr('主页网格只显示中间约 3:4 的部分，标题和人脸放在画面中间。') },
+  { id: 'douyin', name: tr('抖音'), overseas: false, presets: ['douyin-3-4'], scenes: ['profileGrid'], tip: tr('封面在主页按 3:4 显示，左下角会盖上播放量，别把字放在底边。') },
   { id: 'xhs', name: tr('小红书'), overseas: false, presets: ['xhs-3-4', 'xhs-1-1'], scenes: ['waterfall'], tip: tr('发现页是两列小卡片，标题字要大到手机上一眼能读。') },
   { id: 'bili', name: tr('B站'), overseas: false, presets: ['bili-16-9'], scenes: ['videoGrid'], tip: tr('左下角会盖上播放量，右下角会盖上时长，别把字放在底边。') },
   { id: 'channels', name: tr('视频号'), overseas: false, presets: ['wx-9-16'], scenes: ['player'], tip: tr('右侧和底部会盖上按钮和文案，重点放在画面中上部。') },
@@ -43,13 +44,14 @@ export function platformNamed(id: string | null | undefined): Platform | undefin
 /** The platform a canvas was most likely made for, by its proportions. */
 export function guessPlatform(width: number, height: number): Platform {
   const aspect = width / Math.max(height, 1)
-  for (const platform of PLATFORMS) {
-    for (const key of platform.presets) {
-      const p = presets.find((x) => x.key === key)
-      if (p && Math.abs(p.width / p.height - aspect) < 0.02) return platform
-    }
-  }
-  return platformNamed(aspect >= 1.2 ? 'youtube' : aspect <= 0.7 ? 'douyin' : 'xhs')!
+  const match = (fits: (p: CanvasPreset) => boolean) =>
+    PLATFORMS.find((platform) => presets.some((p) => platform.presets.includes(p.key) && fits(p)))
+  // The exact size first: 抖音 and 小红书 covers are both 3:4, at different sizes.
+  const exact = match((p) => p.width === width && p.height === height)
+  if (exact) return exact
+  if (Math.abs(aspect - 3 / 4) < 0.02) return platformNamed('xhs')!
+  return match((p) => Math.abs(p.width / p.height - aspect) < 0.02)
+    ?? platformNamed(aspect >= 1.2 ? 'youtube' : aspect <= 0.7 ? 'channels' : 'xhs')!
 }
 
 /** Said when a scene crops a noticeable part of the canvas away; null when it fits. */

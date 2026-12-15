@@ -245,7 +245,10 @@ struct API {
 
     func presets() async throws -> [CanvasPreset] {
         struct R: Decodable { let presets: [CanvasPreset] }
-        return try await get("api/canvas-presets", as: R.self).presets
+        // A Mac on 1.0.3 or before still lists the 抖音 cover as 9:16.
+        return try await get("api/canvas-presets", as: R.self).presets.map {
+            $0.key == "douyin-9-16" ? CanvasPreset(key: "douyin-3-4", name: "抖音封面 3:4", width: 1080, height: 1440) : $0
+        }
     }
 
     /// The template library on the Mac: projects saved as templates.
@@ -299,7 +302,7 @@ struct API {
     /// A new blank work at a preset size.
     func createProject(preset: CanvasPreset, name: String) async throws -> Project {
         struct Created: Decodable { struct P: Decodable { let id: String }; let project: P }
-        let id = try await json("POST", "api/projects", ["preset": preset.key, "name": name], as: Created.self).project.id
+        let id = try await json("POST", "api/projects", ["width": preset.width, "height": preset.height, "name": name], as: Created.self).project.id
         guard let made = try await projects().first(where: { $0.id == id }) else { throw APIError(message: String(localized: "新作品已建好，但没能打开，请下拉刷新")) }
         return made
     }

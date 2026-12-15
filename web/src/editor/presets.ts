@@ -12,7 +12,7 @@ export const presets: CanvasPreset[] = [
   { key: 'bili-16-9', name: tr('B站封面 16:9'), width: 1920, height: 1080 },
   { key: 'wx-9-16', name: tr('视频号竖屏 9:16'), width: 1080, height: 1920 },
   { key: 'mp-900-383', name: tr('公众号头图 900:383'), width: 900, height: 383 },
-  { key: 'douyin-9-16', name: tr('抖音封面 9:16'), width: 1080, height: 1920 },
+  { key: 'douyin-3-4', name: tr('抖音封面 3:4'), width: 1080, height: 1440 },
   { key: 'yt-16-9', name: tr('YouTube 缩略图 16:9'), width: 1280, height: 720 },
   { key: 'tiktok-9-16', name: tr('TikTok 封面 9:16'), width: 1080, height: 1920 },
   { key: 'ig-reels-9-16', name: 'Instagram Reels 9:16', width: 1080, height: 1920 },
