@@ -72,9 +72,18 @@ struct AIProvider: Decodable, Identifiable, Hashable {
     var login: String?
     var site: String?
 
-    /// The state. Older servers only say whether it is installed, which is not
-    /// the same as ready: that is "unverified".
-    var state: String { status ?? (available ? "unverified" : "missing") }
+    /// How the latest edit with it went, when that says whether it works.
+    struct LastEdit: Decodable, Hashable { let worked: Bool; let reply: String; let date: Date }
+    var lastEdit: LastEdit?
+
+    /// The state: a problem the server found, then how the latest edit went
+    /// ("failing", or ready), then the server's word. Older servers only say
+    /// whether it is installed, which is not the same as ready: "unverified".
+    var state: String {
+        let reported = status ?? (available ? "unverified" : "missing")
+        guard ["ready", "unknown", "unverified"].contains(reported), let lastEdit else { return reported }
+        return lastEdit.worked ? "ready" : "failing"
+    }
     /// Worth sending a request to: ready, or the check could not tell.
     var isReady: Bool { ["ready", "unknown", "unverified"].contains(state) }
 }
