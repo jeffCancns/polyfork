@@ -109,6 +109,8 @@ case "${1:-}" in
     build
     (cd mac && xcodegen generate --quiet)
     # 不签名：本机运行用 ad-hoc 签名就够；发给别人前再用 Developer ID 签名并公证。
+    # 先删掉上次的产物：增量构建只换了里面的 polyfork 时，Xcode 不会重新签名，签名就失效了。
+    rm -rf mac/build/DerivedData/Build/Products/Release/Polyfork.app
     xcodebuild -project mac/PolyforkMac.xcodeproj -scheme Polyfork -configuration Release \
       -derivedDataPath mac/build/DerivedData -quiet build
     rm -rf mac/build/Polyfork.app
