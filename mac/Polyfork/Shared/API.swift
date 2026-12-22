@@ -245,10 +245,20 @@ struct API {
 
     func presets() async throws -> [CanvasPreset] {
         struct R: Decodable { let presets: [CanvasPreset] }
-        // A Mac on 1.0.3 or before still lists the 抖音 cover as 9:16.
-        return try await get("api/canvas-presets", as: R.self).presets.map {
-            $0.key == "douyin-9-16" ? CanvasPreset(key: "douyin-3-4", name: "抖音封面 3:4", width: 1080, height: 1440) : $0
+        // An older Mac lists sizes that have since changed: the 抖音 cover as
+        // 9:16 (up to 1.0.3), the 小红书 square as 1:1 (up to 1.0.5).
+        let square = CanvasPreset(key: "xhs-4-3", name: "小红书方图 4:3", width: 1440, height: 1080)
+        var listed = try await get("api/canvas-presets", as: R.self).presets.compactMap { p -> CanvasPreset? in
+            switch p.key {
+            case "douyin-9-16": CanvasPreset(key: "douyin-3-4", name: "抖音封面 3:4", width: 1080, height: 1440)
+            case "xhs-4-3": square
+            default: p
+            }
         }
+        if let i = listed.firstIndex(where: { $0.key == "xhs-1-1" }) {
+            if listed.contains(where: { $0.key == "xhs-4-3" }) { listed.remove(at: i) } else { listed[i] = square }
+        }
+        return listed
     }
 
     /// The template library on the Mac: projects saved as templates.

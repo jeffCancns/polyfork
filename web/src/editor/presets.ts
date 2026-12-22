@@ -8,8 +8,7 @@ import { tr } from '../i18n'
  */
 export const presets: CanvasPreset[] = [
   { key: 'xhs-3-4', name: tr('小红书封面 3:4'), width: 1242, height: 1656 },
-  { key: 'xhs-1-1', name: tr('小红书方图 1:1'), width: 1080, height: 1080 },
-  { key: 'xhs-4-3', name: tr('小红书宽图 4:3'), width: 1440, height: 1080 },
+  { key: 'xhs-4-3', name: tr('小红书方图 4:3'), width: 1440, height: 1080 },
   { key: 'bili-16-9', name: tr('B站封面 16:9'), width: 1920, height: 1080 },
   { key: 'wx-9-16', name: tr('视频号竖屏 9:16'), width: 1080, height: 1920 },
   { key: 'mp-900-383', name: tr('公众号头图 900:383'), width: 900, height: 383 },

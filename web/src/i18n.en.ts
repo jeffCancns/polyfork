@@ -280,7 +280,7 @@ export const en: Record<string, string> = {
   "小红书": "RED",
   "小红书封面 3:4": "RED cover 3:4",
   "小红书方图 1:1": "RED square 1:1",
-  "小红书宽图 4:3": "RED landscape 4:3",
+  "小红书方图 4:3": "RED cover 4:3",
   "尺寸": "Size",
   "层级": "Arrange",
   "居中": "Center",

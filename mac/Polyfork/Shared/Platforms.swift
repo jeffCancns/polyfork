@@ -14,7 +14,7 @@ struct Platform: Identifiable, Hashable {
     static let all: [Platform] = [
         Platform(id: "douyin", name: String(localized: "抖音"), overseas: false, symbol: "music.note", presets: ["douyin-3-4"], scenes: [.profileGrid],
                  tip: String(localized: "封面在主页按 3:4 显示，左下角会盖上播放量，别把字放在底边。")),
-        Platform(id: "xhs", name: String(localized: "小红书"), overseas: false, symbol: "book.closed", presets: ["xhs-3-4", "xhs-1-1", "xhs-4-3"], scenes: [.waterfall],
+        Platform(id: "xhs", name: String(localized: "小红书"), overseas: false, symbol: "book.closed", presets: ["xhs-3-4", "xhs-4-3"], scenes: [.waterfall],
                  tip: String(localized: "发现页是两列小卡片，标题字要大到手机上一眼能读。")),
         Platform(id: "bili", name: String(localized: "B站"), overseas: false, symbol: "tv", presets: ["bili-16-9"], scenes: [.videoGrid],
                  tip: String(localized: "左下角会盖上播放量，右下角会盖上时长，别把字放在底边。")),

@@ -58,7 +58,7 @@ func newNewCmd() *cobra.Command {
 		Aliases: []string{"create"},
 		Short:   "新建项目（可用 --preset 选画布尺寸）",
 		Example: `  polyfork new "AI 编程封面" --preset xhs-3-4
-  polyfork new "方形图" --preset xhs-1-1`,
+  polyfork new "方形图" --w 1080 --h 1080`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			c, err := NewClient()

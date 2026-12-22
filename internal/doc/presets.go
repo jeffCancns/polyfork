@@ -11,8 +11,7 @@ type CanvasPreset struct {
 // CanvasPresets are offered by `polyfork new`, the home page and setCanvasSize.
 var CanvasPresets = []CanvasPreset{
 	{Key: "xhs-3-4", Name: "小红书封面 3:4", Width: 1242, Height: 1656},
-	{Key: "xhs-1-1", Name: "小红书方图 1:1", Width: 1080, Height: 1080},
-	{Key: "xhs-4-3", Name: "小红书宽图 4:3", Width: 1440, Height: 1080},
+	{Key: "xhs-4-3", Name: "小红书方图 4:3", Width: 1440, Height: 1080},
 	{Key: "bili-16-9", Name: "B站封面 16:9", Width: 1920, Height: 1080},
 	{Key: "wx-9-16", Name: "视频号竖屏 9:16", Width: 1080, Height: 1920},
 	{Key: "mp-900-383", Name: "公众号头图 900:383", Width: 900, Height: 383},
@@ -23,11 +22,15 @@ var CanvasPresets = []CanvasPreset{
 	{Key: "ig-4-5", Name: "Instagram 帖子 4:5", Width: 1080, Height: 1350},
 }
 
-// CanvasPresetByKey looks a canvas preset up. Douyin covers were listed as 9:16
-// up to 1.0.3; that key still works for scripts that name it.
+// CanvasPresetByKey looks a canvas preset up. Keys no longer listed (the 抖音
+// cover was 9:16 up to 1.0.3, the 小红书 square 1:1 up to 1.0.5) still work
+// for scripts that name them.
 func CanvasPresetByKey(key string) *CanvasPreset {
-	if key == "douyin-9-16" {
+	switch key {
+	case "douyin-9-16":
 		return &CanvasPreset{Key: key, Name: "抖音竖屏 9:16", Width: 1080, Height: 1920}
+	case "xhs-1-1":
+		return &CanvasPreset{Key: key, Name: "正方形 1:1", Width: 1080, Height: 1080}
 	}
 	for i := range CanvasPresets {
 		if CanvasPresets[i].Key == key {

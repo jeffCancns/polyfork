@@ -15,7 +15,7 @@ import { locale, shownName, tr } from '../i18n'
  */
 
 /** The platforms each stock size is for, in the iPhone app's order. */
-const DOMESTIC = ['douyin-3-4', 'xhs-3-4', 'xhs-1-1', 'xhs-4-3', 'bili-16-9', 'wx-9-16', 'mp-900-383']
+const DOMESTIC = ['douyin-3-4', 'xhs-3-4', 'xhs-4-3', 'bili-16-9', 'wx-9-16', 'mp-900-383']
 const OVERSEAS = ['yt-16-9', 'tiktok-9-16', 'ig-reels-9-16', 'ig-4-5']
 
 /** The platform a stock size is made for, if any. */
