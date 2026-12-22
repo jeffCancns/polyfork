@@ -34,7 +34,8 @@ struct PlatformPreviewSheet: View {
                 }
 
                 PhoneScreen(dark: scene == .player || darkApp) {
-                    PlatformScene(scene: scene, platform: platform, title: title, cover: cover, showOverlays: showOverlays)
+                    PlatformScene(scene: scene, platform: platform, title: title, cover: cover, showOverlays: showOverlays,
+                                  coverAspect: canvas.width / max(canvas.height, 1))
                 }
                 .padding(.horizontal, 40)
                 .frame(maxHeight: .infinity)
@@ -144,7 +145,7 @@ struct PlatformPreviewSheet: View {
     /// Said when the scene crops a noticeable part of the canvas away.
     private var cropWarning: String? {
         let aspect = canvas.width / max(canvas.height, 1)
-        let target = scene.aspect
+        let target = scene.aspect(showing: aspect)
         guard abs(aspect - target) / target > 0.06 else { return nil }
         let lost = Int(((1 - min(aspect, target) / max(aspect, target)) * 100).rounded())
         let edges = aspect > target ? String(localized: "左右") : String(localized: "上下")
@@ -289,6 +290,8 @@ struct PlatformScene: View {
     let title: String
     let cover: URL?
     let showOverlays: Bool
+    /// The cover's width over its height, for the scenes that follow it.
+    var coverAspect: Double = 3 / 4
 
     var body: some View {
         switch scene {
@@ -391,7 +394,7 @@ struct PlatformScene: View {
             .padding(.vertical, 10)
             HStack(alignment: .top, spacing: 6) {
                 VStack(spacing: 6) {
-                    NoteCard(title: title, likes: "1024") { Cover(url: cover, aspect: 3 / 4) }
+                    NoteCard(title: title, likes: "1024") { Cover(url: cover, aspect: PreviewScene.waterfall.aspect(showing: coverAspect)) }
                     NoteCard(title: nil, likes: "88") { Filler(aspect: 1, shade: 1) }
                 }
                 VStack(spacing: 6) {

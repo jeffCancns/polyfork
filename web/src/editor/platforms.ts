@@ -19,7 +19,7 @@ export interface Platform {
 
 export const PLATFORMS: Platform[] = [
   { id: 'douyin', name: tr('抖音'), overseas: false, presets: ['douyin-3-4'], scenes: ['profileGrid'], tip: tr('封面在主页按 3:4 显示，左下角会盖上播放量，别把字放在底边。') },
-  { id: 'xhs', name: tr('小红书'), overseas: false, presets: ['xhs-3-4', 'xhs-1-1'], scenes: ['waterfall'], tip: tr('发现页是两列小卡片，标题字要大到手机上一眼能读。') },
+  { id: 'xhs', name: tr('小红书'), overseas: false, presets: ['xhs-3-4', 'xhs-1-1', 'xhs-4-3'], scenes: ['waterfall'], tip: tr('发现页是两列小卡片，标题字要大到手机上一眼能读。') },
   { id: 'bili', name: tr('B站'), overseas: false, presets: ['bili-16-9'], scenes: ['videoGrid'], tip: tr('左下角会盖上播放量，右下角会盖上时长，别把字放在底边。') },
   { id: 'channels', name: tr('视频号'), overseas: false, presets: ['wx-9-16'], scenes: ['player'], tip: tr('右侧和底部会盖上按钮和文案，重点放在画面中上部。') },
   { id: 'mp', name: tr('公众号'), overseas: false, presets: ['mp-900-383'], scenes: ['article'], tip: tr('头图很扁，只放一个主体和一句短标题。') },
@@ -54,10 +54,17 @@ export function guessPlatform(width: number, height: number): Platform {
     ?? platformNamed(aspect >= 1.2 ? 'youtube' : aspect <= 0.7 ? 'channels' : 'xhs')!
 }
 
+/** The shape a scene shows a cover in: 小红书's notes keep the cover's own
+ * proportions from 3:4 to 4:3, every other scene has one fixed shape. */
+export function sceneAspect(scene: SceneID, coverAspect: number): number {
+  if (scene !== 'waterfall') return SCENES[scene].aspect
+  return Math.min(Math.max(coverAspect, 3 / 4), 4 / 3)
+}
+
 /** Said when a scene crops a noticeable part of the canvas away; null when it fits. */
 export function cropWarning(platform: Platform, scene: SceneID, width: number, height: number): string | null {
   const aspect = width / Math.max(height, 1)
-  const target = SCENES[scene].aspect
+  const target = sceneAspect(scene, aspect)
   if (Math.abs(aspect - target) / target <= 0.06) return null
   const lost = Math.round((1 - Math.min(aspect, target) / Math.max(aspect, target)) * 100)
   const edges = aspect > target ? tr('左右') : tr('上下')

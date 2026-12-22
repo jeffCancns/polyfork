@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { Board } from '../types'
 import { renderBoard } from '../editor/ck'
-import { PLATFORMS, SCENES, cropWarning, platformNamed, type Platform, type SceneID } from '../editor/platforms'
+import { PLATFORMS, SCENES, cropWarning, platformNamed, sceneAspect, type Platform, type SceneID } from '../editor/platforms'
 import { Modal } from './Dialog'
 import { Switch } from './fields'
 
@@ -111,7 +111,7 @@ export function PlatformPreview({
         <section className="relative flex min-w-0 flex-1 flex-col bg-paper">
           {platform ? (
             <FitPhone>
-              {(h) => <Phone height={h} dark={scene === 'player'}><Scene scene={scene} platform={platform} title={title} cover={cover} overlays={overlays} /></Phone>}
+              {(h) => <Phone height={h} dark={scene === 'player'}><Scene scene={scene} platform={platform} title={title} cover={cover} overlays={overlays} aspect={width / Math.max(height, 1)} /></Phone>}
             </FitPhone>
           ) : (
             <div className="grid min-h-0 flex-1 grid-cols-4 content-center gap-x-5 gap-y-6 overflow-y-auto px-8 py-14">
@@ -122,7 +122,7 @@ export function PlatformPreview({
                   <button key={p.id} className="group flex flex-col items-center gap-2" onClick={() => onPlatform(p.id)} title={tr('只看{0}', p.name)}>
                     <span className="transition-[scale] duration-500 ease-[var(--spring)] group-hover:scale-[1.03]">
                       <Phone height={330} dark={s === 'player'}>
-                        <Scene scene={s} platform={p} title={title} cover={cover} overlays={overlays} />
+                        <Scene scene={s} platform={p} title={title} cover={cover} overlays={overlays} aspect={width / Math.max(height, 1)} />
                       </Phone>
                     </span>
                     <span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink">
@@ -293,7 +293,7 @@ function TabBar({ dark }: { dark: boolean }) {
   )
 }
 
-function Scene({ scene, platform, title, cover, overlays }: { scene: SceneID; platform: Platform; title: string; cover: string; overlays: boolean }) {
+function Scene({ scene, platform, title, cover, overlays, aspect }: { scene: SceneID; platform: Platform; title: string; cover: string; overlays: boolean; aspect: number }) {
   const t = title || tr('未命名设计')
   switch (scene) {
     case 'player':
@@ -301,7 +301,7 @@ function Scene({ scene, platform, title, cover, overlays }: { scene: SceneID; pl
     case 'profileGrid':
       return <ProfileScene platform={platform} cover={cover} overlays={overlays} />
     case 'waterfall':
-      return <WaterfallScene title={t} cover={cover} />
+      return <WaterfallScene title={t} cover={cover} aspect={sceneAspect('waterfall', aspect)} />
     case 'videoGrid':
       return <VideoGridScene title={t} cover={cover} overlays={overlays} />
     case 'videoFeed':
@@ -418,7 +418,7 @@ function NoteCard({ title, likes, children }: { title?: string; likes: string; c
 }
 
 // Two-column waterfall: 小红书.
-function WaterfallScene({ title, cover }: { title: string; cover: string }) {
+function WaterfallScene({ title, cover, aspect }: { title: string; cover: string; aspect: number }) {
   return (
     <div className="absolute inset-0" style={{ background: G.g6 }}>
       <div className="flex justify-center gap-6 py-[10px] text-[17px]">
@@ -429,7 +429,7 @@ function WaterfallScene({ title, cover }: { title: string; cover: string }) {
       <div className="flex items-start gap-[6px] px-[6px]">
         <div className="flex flex-1 flex-col gap-[6px]">
           <NoteCard title={title} likes="1024">
-            <Cover url={cover} aspect={3 / 4} />
+            <Cover url={cover} aspect={aspect} />
           </NoteCard>
           <NoteCard likes="88">
             <Filler aspect={1} shade={1} />

@@ -108,6 +108,10 @@ struct MacPlatformPreview: View {
         trimmedTitle.isEmpty ? "未命名设计" : trimmedTitle
     }
 
+    private var coverAspect: Double {
+        canvasSize.map { Double($0.width) / max(Double($0.height), 1) } ?? 3 / 4
+    }
+
     private var canvasSize: CGSize? {
         guard let canvas = source.canvas,
               canvas.width.isFinite, canvas.height.isFinite,
@@ -405,7 +409,8 @@ struct MacPlatformPreview: View {
                     platform: platform,
                     title: workTitle,
                     cover: coverURL,
-                    showOverlays: showOverlays
+                    showOverlays: showOverlays,
+                    coverAspect: coverAspect
                 )
             }
             .padding(.horizontal, 24 * uiScale)
@@ -483,6 +488,7 @@ struct MacPlatformPreview: View {
                                 showOverlays: showOverlays,
                                 hasCropWarning: cropWarning(for: platform, scene: mainScene) != nil,
                                 hasCanvasSize: canvasSize != nil,
+                                coverAspect: coverAspect,
                                 phoneHeight: idealPhoneHeight
                             ) {
                                 selectPlatform(platform.id)
@@ -545,7 +551,7 @@ struct MacPlatformPreview: View {
     private func cropWarning(for platform: Platform, scene: PreviewScene) -> String? {
         guard let canvas = canvasSize else { return nil }
         let aspect = Double(canvas.width) / max(Double(canvas.height), 1)
-        let target = scene.aspect
+        let target = scene.aspect(showing: aspect)
         guard abs(aspect - target) / target > 0.06 else { return nil }
         let lost = Int(((1 - min(aspect, target) / max(aspect, target)) * 100).rounded())
         let edges = aspect > target ? "左右" : "上下"
@@ -620,6 +626,7 @@ private struct AllPlatformCard: View {
     let showOverlays: Bool
     let hasCropWarning: Bool
     let hasCanvasSize: Bool
+    let coverAspect: Double
     let phoneHeight: CGFloat
     let onSelect: () -> Void
 
@@ -641,7 +648,8 @@ private struct AllPlatformCard: View {
                         platform: platform,
                         title: title,
                         cover: cover,
-                        showOverlays: showOverlays
+                        showOverlays: showOverlays,
+                        coverAspect: coverAspect
                     )
                 }
                 .frame(height: phoneHeight)

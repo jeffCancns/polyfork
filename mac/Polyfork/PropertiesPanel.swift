@@ -144,6 +144,7 @@ private struct InspectorCanvasPreset: Identifiable {
 private let inspectorCanvasPresets: [InspectorCanvasPreset] = [
     InspectorCanvasPreset(key: "xhs-3-4", name: String(localized: "小红书封面 3:4"), width: 1242, height: 1656),
     InspectorCanvasPreset(key: "xhs-1-1", name: String(localized: "小红书方图 1:1"), width: 1080, height: 1080),
+    InspectorCanvasPreset(key: "xhs-4-3", name: String(localized: "小红书宽图 4:3"), width: 1440, height: 1080),
     InspectorCanvasPreset(key: "bili-16-9", name: String(localized: "B站封面 16:9"), width: 1920, height: 1080),
     InspectorCanvasPreset(key: "wx-9-16", name: String(localized: "视频号竖屏 9:16"), width: 1080, height: 1920),
     InspectorCanvasPreset(key: "mp-900-383", name: String(localized: "公众号头图 900:383"), width: 900, height: 383),
